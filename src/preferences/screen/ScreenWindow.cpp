@@ -57,6 +57,7 @@
 #include "MonitorView.h"
 #include "ScreenSettings.h"
 #include "Utility.h"
+#include "primary.h"
 
 /* Note, this headers defines a *private* interface to the Radeon accelerant.
  * It's a solution that works with the current BeOS interface that Haiku
@@ -550,6 +551,25 @@ ScreenWindow::ScreenWindow(ScreenSettings* settings)
 		if (!multiMonSupport)
 			fSwapDisplaysField->Hide();
 
+		fPrimaryMenu = new BPopUpMenu("PrimaryMonitor", true, true);
+
+		// !order is important - we rely that boolean value == idx
+		message = new BMessage(POP_PRIMARY_MONITOR_MSG);
+		message->AddBool("right", false);
+		fPrimaryMenu->AddItem(new BMenuItem(B_TRANSLATE("left"), message));
+
+		message = new BMessage(POP_PRIMARY_MONITOR_MSG);
+		message->AddBool("right", true);
+		fPrimaryMenu->AddItem(new BMenuItem(B_TRANSLATE("right"), message));
+
+		fPrimaryField = new BMenuField("PrimaryMenu",
+			B_TRANSLATE("Primary monitor:"), fPrimaryMenu);
+		fPrimaryField->SetAlignment(B_ALIGN_RIGHT);
+
+		bool primaryDummy;
+		if (!multiMonSupport || GetPrimaryRight(&screen, &primaryDummy) != B_OK)
+			fPrimaryField->Hide();
+
 		fUseLaptopPanelMenu = new BPopUpMenu("UseLaptopPanel",
 			true, true);
 
@@ -610,10 +630,12 @@ ScreenWindow::ScreenWindow(ScreenSettings* settings)
 			.Add(fCombineField->CreateMenuBarLayoutItem(), 1, 4)
 			.Add(fSwapDisplaysField->CreateLabelLayoutItem(), 0, 5)
 			.Add(fSwapDisplaysField->CreateMenuBarLayoutItem(), 1, 5)
-			.Add(fUseLaptopPanelField->CreateLabelLayoutItem(), 0, 6)
-			.Add(fUseLaptopPanelField->CreateMenuBarLayoutItem(), 1, 6)
-			.Add(fTVStandardField->CreateLabelLayoutItem(), 0, 7)
-			.Add(fTVStandardField->CreateMenuBarLayoutItem(), 1, 7)
+			.Add(fPrimaryField->CreateLabelLayoutItem(), 0, 6)
+			.Add(fPrimaryField->CreateMenuBarLayoutItem(), 1, 6)
+			.Add(fUseLaptopPanelField->CreateLabelLayoutItem(), 0, 7)
+			.Add(fUseLaptopPanelField->CreateMenuBarLayoutItem(), 1, 7)
+			.Add(fTVStandardField->CreateLabelLayoutItem(), 0, 8)
+			.Add(fTVStandardField->CreateMenuBarLayoutItem(), 1, 8)
 		.End();
 
 	// TODO: we don't support getting the screen's preferred settings
@@ -1020,6 +1042,10 @@ ScreenWindow::_UpdateControls()
 	if (item != NULL && !item->IsMarked())
 		item->SetMarked(true);
 
+	item = fPrimaryMenu->ItemAt((int32)fSelected.primary_right);
+	if (item != NULL && !item->IsMarked())
+		item->SetMarked(true);
+
 	item = fUseLaptopPanelMenu->ItemAt((int32)fSelected.use_laptop_panel);
 	if (item != NULL && !item->IsMarked())
 		item->SetMarked(true);
@@ -1330,6 +1356,11 @@ ScreenWindow::MessageReceived(BMessage* message)
 			_CheckApplyEnabled();
 			break;
 
+		case POP_PRIMARY_MONITOR_MSG:
+			message->FindBool("right", &fSelected.primary_right);
+			_CheckApplyEnabled();
+			break;
+
 		case POP_USE_LAPTOP_PANEL_MSG:
 			message->FindBool("use", &fSelected.use_laptop_panel);
 			_CheckApplyEnabled();
@@ -1373,6 +1404,7 @@ ScreenWindow::MessageReceived(BMessage* message)
 			fSelected.refresh = 60.0;
 			fSelected.combine = kCombineDisable;
 			fSelected.swap_displays = false;
+			fSelected.primary_right = false;
 			fSelected.use_laptop_panel = false;
 			fSelected.tv_standard = 0;
 			fSelected.rotation = 0;

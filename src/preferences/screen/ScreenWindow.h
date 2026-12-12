@@ -96,6 +96,8 @@ private:
 			BMenuField*		fCombineField;
 			BPopUpMenu*		fSwapDisplaysMenu;
 			BMenuField*		fSwapDisplaysField;
+			BPopUpMenu*		fPrimaryMenu;
+			BMenuField*		fPrimaryField;
 			BPopUpMenu*		fUseLaptopPanelMenu;
 			BMenuField*		fUseLaptopPanelField;
 			BPopUpMenu*		fTVStandardMenu;
